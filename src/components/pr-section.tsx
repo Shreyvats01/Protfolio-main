@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   ArrowUpRight,
   CircleDot,
   CircleSlash,
   GitMerge,
-  GitPullRequest,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Eyebrow } from "@/components/primitives";
+import { RepoList } from "@/components/repo-list";
 import type { PullRequestNode, RepoMetadata } from "@/lib/github";
 import { extractPrNumber, getVisiblePrTabs } from "@/lib/portfolio-helpers";
 
@@ -20,6 +21,96 @@ function formatShortDate(iso: string): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+const STATE_STYLES: Record<
+  PullRequestNode["state"],
+  { label: string; className: string; Icon: typeof GitMerge }
+> = {
+  MERGED: { label: "Merged", className: "text-merged", Icon: GitMerge },
+  OPEN: { label: "Open", className: "text-success", Icon: CircleDot },
+  CLOSED: { label: "Closed", className: "text-muted-subtle", Icon: CircleSlash },
+};
+
+function StateIndicator({ state }: { state: PullRequestNode["state"] }) {
+  const { label, className, Icon } = STATE_STYLES[state] ?? STATE_STYLES.CLOSED;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-wider whitespace-nowrap ${className}`}
+    >
+      <Icon className="size-3.5" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+function PrList({ prs }: { prs: PullRequestNode[] }) {
+  return (
+    <ul className="border-t border-border">
+      {prs.map((pr) => {
+        const formattedDate = formatShortDate(pr.createdAt);
+        const prNumber = extractPrNumber(pr.url);
+        const showPrNumber = prNumber && prNumber !== "#1" && prNumber !== "#0";
+
+        return (
+          <li key={pr.url} className="border-b border-border">
+            <a
+              href={pr.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col gap-3 py-6 transition-colors duration-300 sm:px-4 sm:hover:bg-surface/80"
+            >
+              <span className="flex items-center justify-between gap-4 tabular-nums">
+                <span className="flex min-w-0 items-center gap-3">
+                  <StateIndicator state={pr.state} />
+                  <span className="hidden truncate font-mono text-[12px] text-muted-foreground sm:inline">
+                    {pr.repository.nameWithOwner}
+                  </span>
+                  {showPrNumber && (
+                    <span className="hidden shrink-0 font-mono text-[12px] text-muted-subtle sm:inline">
+                      {prNumber}
+                    </span>
+                  )}
+                </span>
+                <span className="flex shrink-0 items-center gap-2 font-mono text-[12px] text-muted-subtle">
+                  {formattedDate && <span>{formattedDate}</span>}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 transition-[transform,color] duration-300 ease-out-expo group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand"
+                  />
+                </span>
+              </span>
+
+              <span className="text-[17px] leading-snug font-medium tracking-tight text-foreground transition-colors duration-300 group-hover:text-brand">
+                {pr.title}
+              </span>
+
+              <span className="flex items-center justify-between gap-2 font-mono text-[12px] text-muted-foreground sm:hidden">
+                <span className="truncate">{pr.repository.nameWithOwner}</span>
+                {showPrNumber && (
+                  <span className="shrink-0 text-muted-subtle">{prNumber}</span>
+                )}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function SectionIntro({ title }: { title: ReactNode }) {
+  return (
+    <div className="space-y-6">
+      <Eyebrow index="02">Pull requests</Eyebrow>
+      <h2
+        id="recent-prs-heading"
+        className="font-display text-display-md font-normal text-foreground"
+      >
+        {title}
+      </h2>
+    </div>
+  );
 }
 
 export function PrSection({
@@ -37,200 +128,68 @@ export function PrSection({
   const visibleTabs = getVisiblePrTabs({ mergedPrs, openPrs, closedPrs });
   const defaultTab = visibleTabs[0]?.id || "merged";
 
-  const renderStateIndicator = (state: PullRequestNode["state"]) => {
-    if (state === "MERGED") {
-      return (
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-purple-700 dark:text-[#C084FC] whitespace-nowrap shrink-0">
-          <GitMerge className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Merged</span>
-        </span>
-      );
-    }
-    if (state === "OPEN") {
-      return (
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-emerald-700 dark:text-[#4ADE80] whitespace-nowrap shrink-0">
-          <CircleDot className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Open</span>
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-muted-subtle whitespace-nowrap shrink-0">
-        <CircleSlash className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Closed</span>
-      </span>
-    );
-  };
-
-  const renderPrCards = (prs: PullRequestNode[]) => (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-      {prs.map((pr) => {
-        const formattedDate = formatShortDate(pr.createdAt);
-        const prNumber = extractPrNumber(pr.url);
-        const showPrNumber = prNumber && prNumber !== "#1" && prNumber !== "#0";
-
-        return (
-          <Link
-            key={pr.url}
-            href={pr.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex min-h-[72px] w-full flex-col justify-between gap-1.5 p-4 sm:px-5 sm:py-4 transition-colors duration-150 hover:bg-secondary/60 active:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-          >
-            {/* Top Row: Status (+ Repo on desktop) on left, Date + External Arrow on right */}
-            <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
-              <div className="flex min-w-0 items-center gap-2">
-                {renderStateIndicator(pr.state)}
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:inline text-muted-subtle"
-                >
-                  ·
-                </span>
-                <span className="hidden sm:inline truncate text-muted-foreground">
-                  {pr.repository.nameWithOwner}
-                </span>
-                {showPrNumber && (
-                  <span className="hidden sm:inline text-muted-subtle shrink-0">
-                    {prNumber}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 text-muted-subtle shrink-0">
-                {formattedDate && <span>{formattedDate}</span>}
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 text-muted-subtle transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-
-            {/* Middle Row: Full-width readable PR title */}
-            <p className="text-sm sm:text-[15px] font-medium leading-snug text-foreground group-hover:text-primary transition-colors duration-150">
-              {pr.title}
-            </p>
-
-            {/* Bottom Row (Mobile only): Full-width repository path so it never collides with date */}
-            <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground sm:hidden">
-              <span className="truncate">{pr.repository.nameWithOwner}</span>
-              {showPrNumber && (
-                <span className="text-muted-subtle shrink-0">{prNumber}</span>
-              )}
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-
   if (visibleTabs.length === 0) {
     const fallbackRepos = discoveredRepos.slice(0, 5);
     return (
-      <section aria-labelledby="recent-prs-heading" className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <GitPullRequest
-              className="h-4 w-4 text-muted-subtle"
-              aria-hidden="true"
-            />
-            <h2
-              id="recent-prs-heading"
-              className="text-base font-semibold tracking-tight text-foreground"
-            >
-              Recent Repository Updates
-            </h2>
-          </div>
+      <div className="grid gap-12 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-4">
+          <SectionIntro
+            title={
+              <>
+                Recent repository <em className="text-brand">updates.</em>
+              </>
+            }
+          />
         </div>
-
-        {fallbackRepos.length > 0 ? (
-          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-            {fallbackRepos.map((repo) => (
-              <Link
-                key={repo.nameWithOwner}
-                href={repo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex min-h-[64px] w-full flex-col justify-between gap-1.5 p-4 sm:px-5 transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              >
-                <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-subtle tabular-nums">
-                  <span className="text-foreground font-medium truncate">
-                    {repo.nameWithOwner}
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {repo.primaryLanguage && (
-                      <span>{repo.primaryLanguage.name}</span>
-                    )}
-                    {repo.pushedAt && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{formatShortDate(repo.pushedAt)}</span>
-                      </>
-                    )}
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-                {repo.description && (
-                  <p className="text-sm text-muted-foreground leading-snug">
-                    {repo.description}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
-            Public pull requests and repository history are synchronized on
-            GitHub.
-          </div>
-        )}
-      </section>
+        <div className="lg:col-span-8">
+          {fallbackRepos.length > 0 ? (
+            <RepoList repos={fallbackRepos} />
+          ) : (
+            <p className="border-y border-border py-8 text-[15px] text-muted-foreground">
+              Public pull requests and repository history are synchronized on
+              GitHub.
+            </p>
+          )}
+        </div>
+      </div>
     );
   }
 
   return (
-    <section aria-labelledby="recent-prs-heading" className="w-full">
-      <Tabs defaultValue={defaultTab} className="w-full space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <GitPullRequest
-              className="h-4 w-4 text-muted-subtle shrink-0"
-              aria-hidden="true"
-            />
-            <h2
-              id="recent-prs-heading"
-              className="text-base font-semibold tracking-tight text-foreground"
-            >
-              Recent Pull Requests
-            </h2>
-          </div>
-
+    <Tabs defaultValue={defaultTab} className="gap-0">
+      <div className="grid gap-12 lg:grid-cols-12 lg:gap-12">
+        <div className="space-y-10 lg:col-span-4">
+          <SectionIntro
+            title={
+              <>
+                Recent <em className="text-brand">pull requests.</em>
+              </>
+            }
+          />
           {visibleTabs.length > 1 && (
-            <TabsList className="flex w-full sm:w-auto bg-background border border-border p-1 h-auto">
+            <TabsList aria-label="Filter pull requests by state">
               {visibleTabs.map((tab) => (
-                <TabsTrigger
-                  key={tab.id}
-                  value={tab.id}
-                  className="min-h-[42px] sm:min-h-[32px] flex-1 sm:flex-initial px-3 py-1.5 font-mono text-xs tabular-nums whitespace-nowrap data-active:bg-secondary data-active:text-primary"
-                >
-                  {tab.badgeText
-                    ? `${tab.label} (${tab.badgeText})`
-                    : tab.label}
+                <TabsTrigger key={tab.id} value={tab.id} className="tabular-nums">
+                  {tab.label}
+                  {tab.badgeText && (
+                    <span className="font-mono text-[10.5px] opacity-70">
+                      {tab.badgeText}
+                    </span>
+                  )}
                 </TabsTrigger>
               ))}
             </TabsList>
           )}
         </div>
 
-        {visibleTabs.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className="mt-0 w-full">
-            {renderPrCards(tab.prs)}
-          </TabsContent>
-        ))}
-      </Tabs>
-    </section>
+        <div className="lg:col-span-8">
+          {visibleTabs.map((tab) => (
+            <TabsContent key={tab.id} value={tab.id} className="w-full">
+              <PrList prs={tab.prs} />
+            </TabsContent>
+          ))}
+        </div>
+      </div>
+    </Tabs>
   );
 }

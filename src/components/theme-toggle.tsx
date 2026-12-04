@@ -1,79 +1,109 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const THEME_STORAGE_KEY = "theme";
 const THEME_CHANGE_EVENT = "portfolio-theme-change";
 
-function subscribeTheme(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(THEME_CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(THEME_CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
-  };
-}
+type Theme = "light" | "dark";
 
-function getThemeSnapshot(): "light" | "dark" {
+function currentTheme(): Theme {
   if (typeof document === "undefined") return "light";
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
-function getServerSnapshot(): "light" | "dark" {
-  return "light";
-}
-
-export function setPortfolioTheme(nextTheme: "light" | "dark") {
-  if (typeof document === "undefined") return;
+function applyTheme(nextTheme: Theme) {
   const root = document.documentElement;
-  if (nextTheme === "dark") {
-    root.classList.add("dark");
-  } else {
-    root.classList.remove("dark");
-  }
+  root.classList.toggle("dark", nextTheme === "dark");
+  root.style.colorScheme = nextTheme;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
   } catch {
-    // Ignore storage write errors in private browsing
+    // Ignore storage write errors (e.g. private browsing)
   }
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
-export function togglePortfolioTheme() {
-  const current = getThemeSnapshot();
-  setPortfolioTheme(current === "dark" ? "light" : "dark");
-}
+/**
+ * Switches theme. When the View Transitions API is available (and motion is
+ * allowed), the new theme is revealed as a circle expanding from `origin`.
+ */
+export function setPortfolioTheme(
+  nextTheme: Theme,
+  origin?: { x: number; y: number }
+) {
+  if (typeof document === "undefined") return;
 
-export function ThemeToggle() {
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    getThemeSnapshot,
-    getServerSnapshot
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  if (!document.startViewTransition || reduceMotion) {
+    applyTheme(nextTheme);
+    return;
+  }
+
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? 0;
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
   );
 
+  const transition = document.startViewTransition(() => applyTheme(nextTheme));
+
+  transition.ready
+    .then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${radius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 650,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+    })
+    .catch(() => {
+      // Transition was skipped; the theme has still been applied.
+    });
+}
+
+export function togglePortfolioTheme(origin?: { x: number; y: number }) {
+  setPortfolioTheme(currentTheme() === "dark" ? "light" : "dark", origin);
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={togglePortfolioTheme}
-      aria-label={
-        theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-      }
-      title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="group relative inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-all duration-150 ease-[var(--ease-out-expo)] hover:border-foreground/30 hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0"
-    >
-      {theme === "dark" ? (
-        <Sun
-          className="h-4 w-4 sm:h-3.5 sm:w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:rotate-12"
-          aria-hidden="true"
-        />
-      ) : (
-        <Moon
-          className="h-4 w-4 sm:h-3.5 sm:w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:-rotate-12"
-          aria-hidden="true"
-        />
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        togglePortfolioTheme({
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        });
+      }}
+      aria-label="Toggle color theme"
+      title="Toggle color theme"
+      className={cn(
+        "group relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface/70 text-muted-foreground transition-[color,border-color,background-color,transform] duration-300 ease-out-expo hover:border-border-strong hover:text-foreground active:scale-95 md:size-9",
+        className
       )}
+    >
+      <Sun
+        aria-hidden="true"
+        className="hidden size-4 transition-transform duration-500 ease-out-expo group-hover:rotate-45 dark:block"
+      />
+      <Moon
+        aria-hidden="true"
+        className="size-4 transition-transform duration-500 ease-out-expo group-hover:-rotate-12 dark:hidden"
+      />
     </button>
   );
 }

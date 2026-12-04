@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ContactSection } from "@/components/contact-section";
+import { PageHeader } from "@/components/page-header";
+import { Container } from "@/components/primitives";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
@@ -12,17 +14,22 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="space-y-10">
-      <header className="space-y-2 border-b border-border pb-6">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-          Contact
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground max-w-xl">
-          {siteConfig.contactIntro}
-        </p>
-      </header>
+    <>
+      <PageHeader
+        eyebrow="Contact"
+        title={
+          <>
+            Get in <em className="text-brand">touch.</em>
+          </>
+        }
+        description={siteConfig.contactIntro}
+      />
 
-      <ContactSection />
-    </div>
+      <section aria-label="Ways to reach me" className="pb-24 sm:pb-32 lg:pb-40">
+        <Container>
+          <ContactSection />
+        </Container>
+      </section>
+    </>
   );
 }
