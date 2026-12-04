@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RepoMetadata } from "@/lib/github";
 import { buildActivityStats } from "@/lib/portfolio-helpers";
+import { cn } from "@/lib/utils";
 
 export function CountUp({
   to,
@@ -27,13 +28,13 @@ export function CountUp({
     }
 
     let animationFrameId: number;
-    const duration = 650;
+    const duration = 900;
     const startTime = performance.now();
 
     const step = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const eased = 1 - Math.pow(1 - progress, 4);
       setCount(Math.round(eased * to));
 
       if (progress < 1) {
@@ -65,6 +66,14 @@ export function CountUp({
   );
 }
 
+// Hairline dividers for a 2-up grid on small screens and 4-up on large ones.
+const CELL_EDGES = [
+  "pr-5 sm:pr-8 border-b lg:border-b-0",
+  "border-l pl-5 sm:pl-8 border-b lg:border-b-0 lg:pr-8",
+  "pr-5 sm:pr-8 lg:border-l lg:pl-8",
+  "border-l pl-5 sm:pl-8",
+];
+
 export function StatsBar({
   prs,
   contributions,
@@ -84,35 +93,33 @@ export function StatsBar({
   );
 
   return (
-    <dl className="grid grid-cols-2 lg:grid-cols-4 overflow-hidden rounded-lg border border-border bg-card">
+    <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
       {items.map((item, idx) => (
         <div
           key={item.id}
-          className={`p-4 sm:p-5 flex flex-col justify-between gap-1.5 border-border ${
-            idx < 2 ? "border-b lg:border-b-0" : ""
-          } ${idx % 2 === 0 ? "border-r" : "lg:border-r"} ${
-            idx === 3 ? "lg:border-r-0" : ""
-          }`}
+          className={cn(
+            "flex min-w-0 flex-col gap-8 border-border py-8 sm:gap-10 sm:py-10",
+            CELL_EDGES[idx % CELL_EDGES.length]
+          )}
         >
-          <dt className="font-mono text-[11px] sm:text-xs text-muted-subtle truncate">
+          <dt className="truncate font-mono text-eyebrow uppercase text-muted-subtle">
             {item.label}
           </dt>
-          <dd
-            className={
-              item.kind === "number"
-                ? "text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-foreground font-mono tabular-nums"
-                : "text-sm sm:text-[15px] font-semibold tracking-tight text-foreground font-mono leading-snug"
-            }
-          >
+          <dd className="mt-auto min-w-0">
             {item.kind === "number" ? (
-              <CountUp to={item.numericValue} />
+              <CountUp
+                to={item.numericValue}
+                className="block font-display text-[3.25rem] leading-[0.9] text-foreground tabular-nums sm:text-[4.5rem]"
+              />
             ) : (
-              <span>{item.textValue}</span>
+              <span className="block font-display text-[1.625rem] leading-[1.05] text-foreground sm:text-[2.125rem]">
+                {item.textValue}
+              </span>
             )}
+            <span className="mt-3 block truncate text-sm text-muted-foreground">
+              {item.note}
+            </span>
           </dd>
-          <span className="font-mono text-[10px] sm:text-[11px] text-muted-subtle truncate">
-            {item.note}
-          </span>
         </div>
       ))}
     </dl>

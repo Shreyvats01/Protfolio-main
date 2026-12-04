@@ -31,6 +31,12 @@ export function getCategoryCounts(
   return counts;
 }
 
+/** Splits text after its first sentence: "A. B. C." → ["A.", "B. C."] */
+export function splitFirstSentence(text: string): [string, string] {
+  const match = text.trim().match(/^([\s\S]+?[.!?])\s+([\s\S]*)$/);
+  return match ? [match[1], match[2]] : [text.trim(), ""];
+}
+
 export function getAdjacentProjects(
   projects: ProjectEntry[],
   currentSlug: string

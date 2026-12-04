@@ -1,8 +1,17 @@
-import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { siteConfig } from "@/lib/site-config";
+import { splitFirstSentence } from "@/lib/portfolio-helpers";
+import { PageHeader } from "@/components/page-header";
+import {
+  Container,
+  Eyebrow,
+  SectionHeader,
+  Tag,
+  TextLink,
+} from "@/components/primitives";
+import { LocalTime } from "@/components/local-time";
 
 export const metadata: Metadata = {
   title: "About",
@@ -13,127 +22,211 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
-  return (
-    <div className="space-y-16">
-      {/* Personal Introduction */}
-      <section aria-labelledby="about-heading" className="space-y-6 max-w-2xl">
-        <header className="space-y-2">
-          <h1
-            id="about-heading"
-            className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground"
-          >
-            About
-          </h1>
-          <p className="font-mono text-xs text-muted-subtle">
-            {siteConfig.name} · {siteConfig.location}
-          </p>
-        </header>
+const pad = (n: number) => String(n).padStart(2, "0");
 
-        <div className="space-y-4 text-sm sm:text-base leading-relaxed text-muted-foreground">
-          {siteConfig.aboutBio.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
+export default function AboutPage() {
+  const [intro, ...paragraphs] = siteConfig.aboutBio;
+  const [introLead, introRest] = splitFirstSentence(intro);
+
+  const profile = [
+    { label: "Name", value: siteConfig.name },
+    { label: "Role", value: siteConfig.role },
+    {
+      label: "Based in",
+      value: (
+        <>
+          {siteConfig.location}{" "}
+          <span className="text-muted-subtle">
+            · <LocalTime />
+          </span>
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="About"
+        size="lg"
+        title={
+          <>
+            {siteConfig.aboutHeadline.lead}{" "}
+            <em className="text-brand">{siteConfig.aboutHeadline.emphasis}</em>
+          </>
+        }
+        description={
+          <dl className="border-t border-border">
+            {profile.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-baseline justify-between gap-6 border-b border-border py-3.5"
+              >
+                <dt className="shrink-0 font-mono text-eyebrow uppercase text-muted-subtle">
+                  {item.label}
+                </dt>
+                <dd className="text-right text-[15px] text-foreground">
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        }
+      />
+
+      {/* ----------------------------------------------------- Background */}
+      <section
+        aria-labelledby="background-heading"
+        className="border-t border-border py-20 sm:py-28 lg:py-32"
+      >
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-4">
+              <Eyebrow as="h2" id="background-heading" index="01">
+                Background
+              </Eyebrow>
+            </div>
+            <div className="space-y-8 lg:col-span-7 lg:col-start-6">
+              <p className="text-[1.25rem] leading-[1.6] tracking-[-0.01em] text-muted-foreground sm:text-[1.4375rem] sm:leading-[1.55]">
+                <span className="text-foreground">{introLead}</span>
+                {introRest && <> {introRest}</>}
+              </p>
+              {paragraphs.map((paragraph) => (
+                <p
+                  key={paragraph}
+                  className="max-w-[62ch] text-body leading-relaxed text-muted-foreground"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </div>
+        </Container>
       </section>
 
-      {/* Grouped Technical Capabilities */}
+      {/* --------------------------------------------------- Capabilities */}
       <section
         aria-labelledby="capabilities-heading"
-        className="space-y-6 border-t border-border pt-12"
+        className="border-t border-border py-20 sm:py-28 lg:py-32"
       >
-        <div className="space-y-1">
-          <h2
+        <Container>
+          <SectionHeader
+            index="02"
+            eyebrow="Capabilities"
             id="capabilities-heading"
-            className="text-xl font-semibold tracking-tight text-foreground"
-          >
-            Technical Capabilities
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Tools and languages I use across my projects.
-          </p>
-        </div>
+            title={
+              <>
+                Technical <em className="text-brand">capabilities.</em>
+              </>
+            }
+            description="Tools and languages I use across my projects."
+          />
 
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-          {siteConfig.skillGroups.map((group) => (
-            <div
-              key={group.title}
-              className="grid gap-3 sm:gap-4 p-5 sm:grid-cols-12 sm:items-baseline transition-colors duration-150 hover:bg-secondary/40"
-            >
-              <div className="sm:col-span-4">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {group.title}
-                </h3>
-              </div>
-
-              <div className="sm:col-span-8 space-y-2">
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  {group.description}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
-                  {group.skills.map((skill, idx) => (
-                    <React.Fragment key={skill}>
-                      <span>{skill}</span>
-                      {idx < group.skills.length - 1 && (
-                        <span aria-hidden="true" className="text-muted-subtle">
-                          ·
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))}
+          <ul className="mt-14 border-t border-border sm:mt-20">
+            {siteConfig.skillGroups.map((group, index) => (
+              <li
+                key={group.title}
+                className="reveal grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 gap-y-6 border-b border-border py-9 sm:grid-cols-[3rem_minmax(0,1fr)] sm:py-11 lg:grid-cols-[3rem_minmax(0,6fr)_minmax(0,6fr)] lg:gap-x-12"
+              >
+                <span className="pt-3 font-mono text-eyebrow text-brand tabular-nums">
+                  {pad(index + 1)}
+                </span>
+                <div className="space-y-3">
+                  <h3 className="font-display text-[1.75rem] leading-[1.1] font-normal text-foreground first-letter:uppercase sm:text-[2rem]">
+                    {group.title}
+                  </h3>
+                  <p className="max-w-md text-body leading-relaxed text-muted-foreground">
+                    {group.description}
+                  </p>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                <ul
+                  aria-label={`${group.title} skills`}
+                  className="col-start-2 flex flex-wrap content-start gap-1.5 lg:col-start-3 lg:row-start-1 lg:justify-end lg:pt-3"
+                >
+                  {group.skills.map((skill) => (
+                    <li key={skill}>
+                      <Tag>{skill}</Tag>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </Container>
       </section>
 
-      {/* Working Habits + Links to Relevant Projects */}
+      {/* ------------------------------------------------------- Approach */}
       <section
         aria-labelledby="habits-heading"
-        className="space-y-6 border-t border-border pt-12"
+        className="border-t border-border py-20 sm:py-28 lg:py-32"
       >
-        <div className="space-y-1">
-          <h2
+        <Container>
+          <SectionHeader
+            index="03"
+            eyebrow="Approach"
             id="habits-heading"
-            className="text-xl font-semibold tracking-tight text-foreground"
-          >
-            How I Work
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            What I focus on when learning and building software.
-          </p>
-        </div>
+            title={
+              <>
+                How I <em className="text-brand">work.</em>
+              </>
+            }
+            description="What I focus on when learning and building software."
+          />
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          {siteConfig.workingHabits.map((habit) => (
-            <div
-              key={habit.title}
-              className="group flex flex-col justify-between rounded-lg border border-border bg-card p-5 space-y-4 transition-all duration-200 ease-[var(--ease-out-expo)] hover:border-foreground/30 hover:-translate-y-[1px]"
-            >
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {habit.title}
-                </h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                  {habit.description}
-                </p>
-              </div>
-
-              <Link
-                href={`/projects/${habit.projectSlug}`}
-                className="group/link inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 font-mono text-xs text-primary hover:underline underline-offset-4 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm pt-1"
+          <ol className="reveal mt-14 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:mt-20 md:grid-cols-3">
+            {siteConfig.workingHabits.map((habit, index) => (
+              <li
+                key={habit.title}
+                className="flex flex-col gap-10 bg-surface p-7 sm:p-9"
               >
-                <span>See {habit.projectLabel}</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5 group-hover/link:translate-x-1"
+                <span
                   aria-hidden="true"
-                />
-              </Link>
-            </div>
-          ))}
-        </div>
+                  className="font-display text-[3rem] leading-[0.85] text-brand tabular-nums"
+                >
+                  {pad(index + 1)}
+                </span>
+                <div className="space-y-3">
+                  <h3 className="text-lg font-medium tracking-tight text-foreground">
+                    {habit.title}
+                  </h3>
+                  <p className="text-[15px] leading-relaxed text-muted-foreground">
+                    {habit.description}
+                  </p>
+                </div>
+                <TextLink
+                  href={`/projects/${habit.projectSlug}`}
+                  className="mt-auto self-start"
+                >
+                  See {habit.projectLabel}
+                </TextLink>
+              </li>
+            ))}
+          </ol>
+        </Container>
       </section>
-    </div>
+
+      {/* ----------------------------------------------------------- Next */}
+      <nav aria-label="Next page" className="border-t border-border">
+        <Container>
+          <Link
+            href="/projects"
+            className="group flex items-end justify-between gap-8 py-16 sm:py-24"
+          >
+            <span className="block space-y-5">
+              <Eyebrow as="span">Next</Eyebrow>
+              <span className="block font-display text-display-lg text-foreground transition-colors duration-300 group-hover:text-brand">
+                Selected <em>work.</em>
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="mb-2 inline-flex size-14 shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-[background-color,border-color,color] duration-300 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground sm:size-20"
+            >
+              <ArrowRight className="size-5 transition-transform duration-300 ease-out-expo group-hover:translate-x-0.5 sm:size-6" />
+            </span>
+          </Link>
+        </Container>
+      </nav>
+    </>
   );
 }

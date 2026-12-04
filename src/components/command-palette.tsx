@@ -16,18 +16,19 @@ import {
   Activity,
   ArrowUpRight,
   Check,
-  Code2,
   Copy,
   FolderGit2,
   Home,
+  Layers,
   Mail,
   Search,
   SunMoon,
   User,
 } from "lucide-react";
-import { GithubIcon, LinkedinIcon, TwitterIcon } from "@/components/icons";
+import { GithubIcon, LinkedinIcon, XIcon } from "@/components/icons";
 import { togglePortfolioTheme } from "@/components/theme-toggle";
 import { siteConfig } from "@/lib/site-config";
+import { cn } from "@/lib/utils";
 import projectsData from "@/data/projects.json";
 
 const emptySubscribe = () => () => {};
@@ -92,14 +93,14 @@ export function CommandPalette({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search pages and projects"
-        className={
-          triggerClassName ||
-          "inline-flex h-11 w-11 sm:h-8 sm:w-auto items-center justify-center gap-2 rounded-md border border-border bg-card sm:px-2.5 font-mono text-xs text-muted-foreground transition-all duration-150 ease-[var(--ease-out-expo)] hover:border-foreground/30 hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap shrink-0"
-        }
+        className={cn(
+          "group inline-flex size-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface/70 text-[13px] text-muted-foreground transition-[color,border-color,background-color,transform] duration-300 ease-out-expo hover:border-border-strong hover:text-foreground active:scale-95 md:size-9 lg:w-auto lg:pr-1.5 lg:pl-3.5",
+          triggerClassName
+        )}
       >
-        <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-        <span className="hidden sm:inline">Search</span>
-        <kbd className="hidden sm:inline-flex pointer-events-none items-center gap-0.5 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-subtle">
+        <Search className="size-4 lg:size-3.5" aria-hidden="true" />
+        <span className="hidden lg:inline">Search</span>
+        <kbd className="pointer-events-none hidden h-6 items-center rounded-full border border-border bg-background px-2 font-mono text-[10px] text-muted-subtle lg:inline-flex">
           {isMac ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
@@ -110,44 +111,44 @@ export function CommandPalette({
         title="Navigate Portfolio"
         description="Jump to pages, project details, or toggle theme"
       >
-        <CommandInput placeholder="Go to page, project, or toggle theme..." />
+        <CommandInput placeholder="Search pages, projects, or actions…" />
         <CommandList>
           <CommandEmpty>No matching pages or projects.</CommandEmpty>
 
           <CommandGroup heading="Pages">
             <CommandItem onSelect={() => goToRoute("/")}>
-              <Home className="mr-2 h-4 w-4" />
+              <Home />
               <span>Home</span>
               <CommandShortcut>/</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => goToRoute("/projects")}>
-              <Code2 className="mr-2 h-4 w-4 text-primary" />
+              <Layers />
               <span>Projects</span>
               <CommandShortcut>/projects</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => goToRoute("/about")}>
-              <User className="mr-2 h-4 w-4" />
+              <User />
               <span>About</span>
               <CommandShortcut>/about</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => goToRoute("/activity")}>
-              <Activity className="mr-2 h-4 w-4" />
+              <Activity />
               <span>GitHub Activity</span>
               <CommandShortcut>/activity</CommandShortcut>
             </CommandItem>
             <CommandItem onSelect={() => goToRoute("/contact")}>
-              <Mail className="mr-2 h-4 w-4" />
+              <Mail />
               <span>Contact</span>
               <CommandShortcut>/contact</CommandShortcut>
             </CommandItem>
             <CommandItem
               onSelect={() => {
-                togglePortfolioTheme();
                 setOpen(false);
+                togglePortfolioTheme();
               }}
             >
-              <SunMoon className="mr-2 h-4 w-4" />
-              <span>Toggle Light / Dark Theme</span>
+              <SunMoon />
+              <span>Toggle light / dark theme</span>
             </CommandItem>
           </CommandGroup>
 
@@ -159,10 +160,10 @@ export function CommandPalette({
                 key={project.id}
                 onSelect={() => goToRoute(`/projects/${project.id}`)}
               >
-                <FolderGit2 className="mr-2 h-4 w-4 text-muted-subtle" />
+                <FolderGit2 className="text-muted-subtle" />
                 <span>{project.title}</span>
                 <CommandShortcut className="hidden sm:inline">
-                  /projects/{project.id}
+                  {project.category}
                 </CommandShortcut>
               </CommandItem>
             ))}
@@ -170,13 +171,9 @@ export function CommandPalette({
 
           <CommandSeparator />
 
-          <CommandGroup heading="Contact & Profiles">
+          <CommandGroup heading="Contact & profiles">
             <CommandItem onSelect={handleCopyEmail}>
-              {copied ? (
-                <Check className="mr-2 h-4 w-4 text-primary" />
-              ) : (
-                <Copy className="mr-2 h-4 w-4" />
-              )}
+              {copied ? <Check className="text-brand" /> : <Copy />}
               <span className="truncate">
                 {copied
                   ? `Copied ${siteConfig.contact.email}`
@@ -184,21 +181,21 @@ export function CommandPalette({
               </span>
             </CommandItem>
             <CommandItem onSelect={() => openExternal(siteConfig.socials.github)}>
-              <GithubIcon className="mr-2 h-4 w-4" />
-              <span>GitHub (@shreyvats01)</span>
-              <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-subtle" />
+              <GithubIcon />
+              <span>GitHub (@{siteConfig.handle})</span>
+              <ArrowUpRight className="ml-auto size-3.5 text-muted-subtle" />
             </CommandItem>
             <CommandItem onSelect={() => openExternal(siteConfig.socials.x)}>
-              <TwitterIcon className="mr-2 h-4 w-4" />
-              <span>X (@shreyvats01)</span>
-              <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-subtle" />
+              <XIcon />
+              <span>X (@{siteConfig.handle})</span>
+              <ArrowUpRight className="ml-auto size-3.5 text-muted-subtle" />
             </CommandItem>
             <CommandItem
               onSelect={() => openExternal(siteConfig.socials.linkedin)}
             >
-              <LinkedinIcon className="mr-2 h-4 w-4" />
-              <span>LinkedIn (shreyvats01)</span>
-              <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-subtle" />
+              <LinkedinIcon />
+              <span>LinkedIn ({siteConfig.handle})</span>
+              <ArrowUpRight className="ml-auto size-3.5 text-muted-subtle" />
             </CommandItem>
           </CommandGroup>
         </CommandList>

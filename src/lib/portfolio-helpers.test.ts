@@ -9,6 +9,7 @@ import {
   getVisiblePrTabs,
   extractPrNumber,
   parsePublicContributionsToWeeks,
+  splitFirstSentence,
 } from "./portfolio-helpers";
 import { isValidRepoSlug, type PullRequestNode, type RepoMetadata } from "./github";
 import projectsData from "../data/projects.json";
@@ -190,4 +191,21 @@ test("extractPrNumber and parsePublicContributionsToWeeks normalize GitHub data 
   assert.equal(parsed.weeks.length, 2);
   assert.equal(parsed.weeks[0]?.contributionDays.length, 7);
   assert.equal(parsed.weeks[1]?.contributionDays.length, 3);
+});
+
+test("splitFirstSentence separates the lead sentence from the rest", () => {
+  assert.deepEqual(
+    splitFirstSentence("Rust is fast. It is also safe! Really?"),
+    ["Rust is fast.", "It is also safe! Really?"]
+  );
+  // Dots inside words (Node.js, e.g. version numbers) do not end a sentence.
+  assert.deepEqual(
+    splitFirstSentence("I use Node.js daily. Then Rust."),
+    ["I use Node.js daily.", "Then Rust."]
+  );
+  assert.deepEqual(splitFirstSentence("  Single sentence.  "), [
+    "Single sentence.",
+    "",
+  ]);
+  assert.deepEqual(splitFirstSentence(""), ["", ""]);
 });

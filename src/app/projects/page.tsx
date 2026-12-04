@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getGithubPortfolioData } from "@/lib/github";
 import { siteConfig } from "@/lib/site-config";
 import { ProjectsCatalogue } from "@/components/projects-catalogue";
+import { PageHeader } from "@/components/page-header";
+import { Container } from "@/components/primitives";
 import type { ProjectEntry } from "@/components/project-card";
 import projectsData from "@/data/projects.json";
 
@@ -27,28 +29,31 @@ export default async function ProjectsPage() {
       (repo) =>
         !curatedSlugs.has(repo.nameWithOwner.toLowerCase()) &&
         repo.name.toLowerCase() !== siteConfig.handle.toLowerCase() &&
-        repo.name.toLowerCase() !== "protfolio" &&
-        repo.name.toLowerCase() !== "portfolio"
+        !/p(?:ro|or)tfolio/i.test(repo.name)
     )
     .slice(0, 6);
 
   return (
-    <div className="space-y-10">
-      <header className="space-y-2 border-b border-border pb-6">
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-          Projects
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-          Rust tools, Solana programs, and backend services I have built to
-          learn how systems work.
-        </p>
-      </header>
-
-      <ProjectsCatalogue
-        projects={curatedProjects}
-        repoMap={githubData.repoMap}
-        extraRepos={extraRepos}
+    <>
+      <PageHeader
+        eyebrow="Projects"
+        title={
+          <>
+            Selected <em className="text-brand">work.</em>
+          </>
+        }
+        description="Rust tools, Solana programs, and backend services I have built to learn how systems work."
       />
-    </div>
+
+      <section aria-label="Project catalogue" className="pb-24 sm:pb-32 lg:pb-40">
+        <Container>
+          <ProjectsCatalogue
+            projects={curatedProjects}
+            repoMap={githubData.repoMap}
+            extraRepos={extraRepos}
+          />
+        </Container>
+      </section>
+    </>
   );
 }

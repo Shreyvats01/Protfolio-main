@@ -10,6 +10,22 @@ export const siteConfig = {
   contactIntro:
     "If you want to talk about Rust, Solana, backend projects, or anything in my repositories, send me an email or reach out on GitHub or X.",
   location: "India",
+  timeZone: "Asia/Kolkata",
+  timeZoneLabel: "IST",
+  hero: {
+    headline: "I build software to understand how systems work",
+    emphasis: "under the surface.",
+    lead: "I'm Shrey Vats, a developer from India. I write Rust and TypeScript — backend services, async workers, and programs on Solana — and I read the source to see how state, I/O, and failure are really handled.",
+  },
+  highlights: [
+    { label: "Focus", value: "Rust & backend systems" },
+    { label: "Languages", value: "Rust · TypeScript" },
+    { label: "On-chain", value: "Solana · Anchor · SPL" },
+  ],
+  aboutHeadline: {
+    lead: "I want to understand how software works",
+    emphasis: "below the abstractions.",
+  },
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://shrey.online",
   contact: {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@shrey.online",

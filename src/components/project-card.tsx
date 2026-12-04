@@ -1,7 +1,9 @@
-import React from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import type { RepoMetadata } from "@/lib/github";
+import { ProjectPlate } from "@/components/project-plate";
+import { Tag } from "@/components/primitives";
+import { cn } from "@/lib/utils";
 
 export type ProjectDecision = {
   title: string;
@@ -24,14 +26,10 @@ export type ProjectEntry = {
   featured?: boolean;
 };
 
-export function ProjectCard({
-  project,
-  repoStats,
-}: {
-  project: ProjectEntry;
-  repoStats?: RepoMetadata | null;
-}) {
-  const detailHref = `/projects/${project.id}`;
+export function getProjectLinks(
+  project: ProjectEntry,
+  repoStats?: RepoMetadata | null
+) {
   const sourceHref =
     repoStats?.url ||
     project.projectUrl ||
@@ -41,112 +39,164 @@ export function ProjectCard({
 
   const rawDemoUrl =
     project.demoUrl?.trim() || repoStats?.homepageUrl?.trim() || "";
-  const hasValidDemo =
+  const demoHref =
     rawDemoUrl !== "" &&
     rawDemoUrl !== "https://demo.url" &&
-    rawDemoUrl.startsWith("http");
+    rawDemoUrl.startsWith("http")
+      ? rawDemoUrl
+      : null;
 
-  const visibleTags = project.tags.slice(0, 4);
+  return { sourceHref, demoHref };
+}
+
+function ExternalLink({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      className="group/ext relative z-10 inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground sm:min-h-0"
+    >
+      {children}
+      <ArrowUpRight
+        aria-hidden="true"
+        className="size-3.5 transition-transform duration-300 ease-out-expo group-hover/ext:-translate-y-0.5 group-hover/ext:translate-x-0.5"
+      />
+    </a>
+  );
+}
+
+export function ProjectCard({
+  project,
+  repoStats,
+  figure,
+  variant = "default",
+  headingLevel = "h3",
+}: {
+  project: ProjectEntry;
+  repoStats?: RepoMetadata | null;
+  figure: number;
+  variant?: "default" | "feature";
+  headingLevel?: "h2" | "h3";
+}) {
+  const detailHref = `/projects/${project.id}`;
+  const { sourceHref, demoHref } = getProjectLinks(project, repoStats);
+  const Heading = headingLevel;
+  const feature = variant === "feature";
+  const visibleTags = project.tags.slice(0, feature ? 4 : 3);
 
   return (
-    <article className="group flex flex-col justify-between rounded-lg border border-border bg-card p-5 sm:p-6 transition-all duration-200 ease-[var(--ease-out-expo)] hover:border-foreground/30 hover:-translate-y-[1px] hover:shadow-[0_4px_20px_-12px_rgba(15,23,42,0.12)] dark:hover:shadow-[0_6px_24px_-12px_rgba(0,0,0,0.55)]">
-      <div className="space-y-2.5 sm:space-y-3">
-        {/* Top Row: Category + Repo Stars */}
-        <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-subtle">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-primary font-medium">
-              {project.category || "Project"}
-            </span>
+    <article
+      className={cn(
+        "group plate-host relative",
+        feature
+          ? "grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-14"
+          : "flex flex-col"
+      )}
+    >
+      <ProjectPlate
+        project={project}
+        figure={figure}
+        className={cn(
+          "transition-[box-shadow,border-color] duration-700 ease-out-expo group-hover:border-border-strong group-hover:shadow-lift",
+          feature ? "aspect-[4/3] sm:aspect-[16/10] lg:col-span-7" : "aspect-[16/10]"
+        )}
+      />
+
+      <div
+        className={cn(
+          "flex flex-col",
+          feature ? "lg:col-span-5" : "mt-7 flex-1"
+        )}
+      >
+        <div className="flex items-center justify-between gap-3 font-mono text-eyebrow uppercase text-muted-subtle">
+          <p className="flex min-w-0 items-center gap-2">
+            <span className="text-brand">{project.category || "Project"}</span>
             {repoStats?.primaryLanguage && (
               <>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">/</span>
                 <span className="truncate">{repoStats.primaryLanguage.name}</span>
               </>
             )}
-          </div>
+          </p>
           {repoStats && repoStats.stargazerCount > 0 && (
-            <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-              <Star className="h-3 w-3 text-muted-subtle transition-colors duration-150 group-hover:text-primary" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+              <Star className="size-3" aria-hidden="true" />
               <span>{repoStats.stargazerCount}</span>
+              <span className="sr-only">stars</span>
             </span>
           )}
         </div>
 
-        {/* Title & Concise Summary */}
-        <div className="space-y-2">
-          <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-            <Link
-              href={detailHref}
-              className="inline-block hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-colors duration-150"
-            >
-              {project.title}
-            </Link>
-          </h3>
-
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {project.summary}
-          </p>
-        </div>
-      </div>
-
-      {/* Card Footer: 2-4 Tech Labels & Distinct Links */}
-      <div className="mt-5 sm:mt-6 space-y-3 border-t border-border pt-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
-          {visibleTags.map((tag, index) => (
-            <React.Fragment key={tag}>
-              <span>{tag}</span>
-              {index < visibleTags.length - 1 && (
-                <span aria-hidden="true" className="text-muted-subtle">
-                  ·
-                </span>
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
+        <Heading
+          className={cn(
+            "mt-4 font-display font-normal text-foreground",
+            feature ? "text-display-md" : "text-display-sm"
+          )}
+        >
           <Link
             href={detailHref}
-            className="group/details inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 py-1 font-mono text-xs font-medium text-primary hover:underline underline-offset-4 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm transition-transform duration-150"
+            className="rounded-sm after:absolute after:inset-0 after:rounded-2xl after:content-['']"
           >
-            <span>Project details</span>
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-0.5 group-hover/details:translate-x-1"
-              aria-hidden="true"
-            />
+            {project.title}
           </Link>
+        </Heading>
 
-          <div className="flex items-center gap-4 font-mono text-xs">
-            <a
+        <p
+          className={cn(
+            "mt-4 leading-relaxed text-muted-foreground",
+            feature ? "text-[1.0625rem]" : "text-[15px]"
+          )}
+        >
+          {project.summary}
+        </p>
+
+        <ul
+          className={cn("mt-6 flex flex-wrap gap-2", !feature && "mb-8")}
+          aria-label="Stack"
+        >
+          {visibleTags.map((tag) => (
+            <li key={tag}>
+              <Tag>{tag}</Tag>
+            </li>
+          ))}
+        </ul>
+
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-border pt-5",
+            feature ? "mt-10" : "mt-auto"
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground sm:min-h-0"
+          >
+            <span className="link-underline-group">Read case study</span>
+            <ArrowRight className="size-3.5 text-brand transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
+          </span>
+          <span className="ml-auto flex items-center gap-5">
+            <ExternalLink
               href={sourceHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Source repository for ${project.title} on GitHub`}
-              className="group/ext inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 py-1 text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              label={`Source code for ${project.title} on GitHub`}
             >
-              <span>Source</span>
-              <ArrowUpRight
-                className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/ext:translate-x-0.5 group-hover/ext:-translate-y-0.5"
-                aria-hidden="true"
-              />
-            </a>
-
-            {hasValidDemo && (
-              <a
-                href={rawDemoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Live demo for ${project.title}`}
-                className="group/demo inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 py-1 text-muted-foreground hover:text-foreground active:scale-[0.98] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
-              >
-                <span>Live Demo</span>
-                <ArrowUpRight
-                  className="h-3.5 w-3.5 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/demo:translate-x-0.5 group-hover/demo:-translate-y-0.5"
-                  aria-hidden="true"
-                />
-              </a>
+              Source
+            </ExternalLink>
+            {demoHref && (
+              <ExternalLink href={demoHref} label={`Live demo of ${project.title}`}>
+                Demo
+              </ExternalLink>
             )}
-          </div>
+          </span>
         </div>
       </div>
     </article>
